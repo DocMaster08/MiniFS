@@ -4,19 +4,19 @@
 #include <windows.h>
 
 int afficherErreur(DWORD err) {
-  printf("Error: ");
+  fprintf(stderr, "Error: ");
   switch (err) {
   case ERROR_FILE_NOT_FOUND:
-    printf("No matching file found\n");
+    fprintf(stderr,"No matching file found\n");
     return -1;
   case ERROR_PATH_NOT_FOUND:
-    printf("Specified path does not exist\n");
+    fprintf(stderr,"Specified path does not exist\n");
     return -1;
   case ERROR_ACCESS_DENIED:
-    printf("Insufficient permissions\n");
+    fprintf(stderr,"Insufficient permissions\n");
     return -1;
   default:
-    printf("%lu", err);
+    fprintf(stderr,"%lu", err);
     return -1;
   }
 }
@@ -27,7 +27,15 @@ int afficherRepertoire(char path[MAX_PATH_LENGTH]) {
   DWORD err;
   int nb = 0;
 
-  snprintf(pattern, sizeof(pattern), "%s\\*", path);
+  int n = snprintf(pattern, sizeof(pattern), "%s\\*", path);
+  if (n < 0) {
+    fprintf(stderr, "Formatting error");
+    return -1;
+  }
+  if ((size_t)n >= sizeof pattern){
+    printf("Pattern truncated");
+    return -1;
+  }
   HANDLE h = FindFirstFileA(pattern, &f);
   if (h == INVALID_HANDLE_VALUE) {
     err = GetLastError();
