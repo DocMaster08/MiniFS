@@ -1,14 +1,19 @@
-#define MAX_FILENAME_LENGTH 255
-#define MAX_PATH_LENGTH 1023
+#ifndef ELEMENT_H
+#define ELEMENT_H
+
+#define MAX_FILENAME_LENGTH 254
+#define MAX_PATH_LENGTH 1022
 
 typedef struct {
-  char nom[MAX_FILENAME_LENGTH];
-  char chemin[MAX_PATH_LENGTH];
+  char nom[MAX_FILENAME_LENGTH + 1];
+  char chemin[MAX_PATH_LENGTH + 1];
   char type;
   long long taille;
 } Element;
 
-typedef struct Cellule {
+typedef struct Cel {
   Element element;
-  Cellule *suiv;
-} cel;
+  struct Cel *suiv;
+} Cellule;
+
+#endif
