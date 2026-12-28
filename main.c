@@ -1,4 +1,3 @@
-#include "element.c"
 #include "element.h"
 #include <stdio.h>
 #include <string.h>
@@ -16,7 +15,7 @@ int main() {
   e3.type = 'D';
   e3.taille = 0;
 
-  printf("count files:%d count dir:%d total taille:%llu B\n", compterElements(L, 'F'), compterElements(L, 'D'), tailleTotale(L));
+  printf("count files:%d count dir:%d total taille:%lld B\n", compterElements(L, 'F'), compterElements(L, 'D'), tailleTotale(L));
   afficherListe(L);
   L = libererListe(L);
 
@@ -24,7 +23,7 @@ int main() {
   L = insererFin(L, e2);
   L = insererDebut(L, e3);
 
-  printf("count files:%d count dir:%d total taille:%llu B\n", compterElements(L, 'F'), compterElements(L, 'D'), tailleTotale(L));
+  printf("count files:%d count dir:%d total taille:%lld B\n", compterElements(L, 'F'), compterElements(L, 'D'), tailleTotale(L));
   afficherListe(L);
   L = libererListe(L);
   

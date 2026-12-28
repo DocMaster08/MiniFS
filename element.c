@@ -15,9 +15,6 @@ Cellule *insererDebut(Cellule *L, Element elem) {
   Cellule *p = creerCellule(elem);
   if (p == NULL)
     return L;
-  if (L == NULL) {
-    return p;
-  }
   p->suiv = L;
   L = p;
   return L;
@@ -42,7 +39,7 @@ void afficherListe(Cellule *L) {
     printf("nom:%s chemin:%s type:%c ", L->element.nom, L->element.chemin,
            L->element.type);
     if (L->element.type == 'F') {
-      printf("size:%llu B\n", L->element.taille);
+      printf("size:%lld B\n", L->element.taille);
     } else {
       printf("size: --\n");
     }
@@ -63,7 +60,7 @@ int compterElements(Cellule *L, char type) {
 long long tailleTotale(Cellule *L) {
   long long tt = 0;
   while (L != NULL) {
-    tt += L->element.taille;
+    if (L->element.type == 'F') tt += L->element.taille;
     L = L->suiv;
   }
   return tt;
@@ -71,11 +68,12 @@ long long tailleTotale(Cellule *L) {
 
 Cellule* libererListe(Cellule *L){
   Cellule *p=L;
-  while (p != NULL && p->suiv != NULL){
+  if (L == NULL) return NULL;
+  while (p->suiv != NULL){
     p=p->suiv;
     free(L);
     L=p;
   }
+  free(p);
   return NULL;
-
 }
