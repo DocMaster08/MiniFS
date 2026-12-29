@@ -3,7 +3,7 @@
 #include "element.h"
 #include <windows.h>
 
-int afficherRepertoire(char path[MAX_PATH_LENGTH]);
+Cellule* chargerRepertoire(char path[MAX_PATH_LENGTH], int *status);
 int creerElement(char path[MAX_PATH_LENGTH], WIN32_FIND_DATAA *f, Element *elem);
 
 #endif
