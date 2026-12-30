@@ -221,11 +221,30 @@ void commandeStats(Contexte *ctx, Commande *cmd) {
   }
 }
 
+void commandeLs(Contexte *ctx, Commande *cmd) {
+  if (cmd->argc == 2 &&
+      strcmp(cmd->argv[1], "nom") == 0) {
+
+    ctx->liste = trierListe(ctx->liste, 'N');
+
+  } else if (cmd->argc == 2 &&
+             strcmp(cmd->argv[1], "taille") == 0) {
+
+    ctx->liste = trierListe(ctx->liste, 'T');
+
+  } else if (cmd->argc != 1) {
+    fprintf(stderr, "Usage: ls [nom|taille]\n");
+    return;
+  }
+
+  afficherListe(ctx->liste);
+}
+
 void afficherAide() {
   printf("\nCommandes disponibles :\n\n");
   printf("  %-12s %s\n", "help", "Afficher l'aide");
   printf("  %-12s %s\n", "quit", "Quitter MiniFS");
-  printf("  %-12s %s\n", "ls", "Afficher le contenu du repertoire courant.");
+  printf("  %-12s %s\n", "ls [nom|taille]", "Afficher ou trier les elements.");
   printf("  %-12s %s\n", "pwd", "Afficher le chemin courant.");
   printf("  %-12s %s\n", "cd", "Changer de repertoire.");
   printf("  %-12s %s\n", "refresh", "Recharger le repertoire courant.");
@@ -257,12 +276,7 @@ int executerCommande(Contexte *ctx, Commande *cmd) {
   }
 
   else if (strcmp(nom, "ls") == 0) {
-    if (cmd->argc != 1) {
-      fprintf(stderr, "Usage: ls\n");
-      return 1;
-    }
-
-    afficherListe(ctx->liste);
+    commandeLs(ctx, cmd);
   }
 
   else if (strcmp(nom, "pwd") == 0) {

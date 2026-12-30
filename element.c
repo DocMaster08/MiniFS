@@ -90,3 +90,42 @@ Element *chercherElement(Cellule *L, char *nom) {
 
   return NULL;
 }
+
+int avant(Element *a, Element *b, char mode) {
+  if (mode == 'T') {
+    if (a->type != b->type)
+      return a->type == 'F';
+
+    if (a->type == 'F' && a->taille != b->taille)
+      return a->taille > b->taille;
+  }
+
+  return strcmp(a->nom, b->nom) < 0;
+}
+
+Cellule *trierListe(Cellule *L, char mode) {
+  Cellule *triee = NULL;
+
+  while (L != NULL) {
+    Cellule *p = L;
+    L = L->suiv;
+
+    if (triee == NULL ||
+        avant(&p->element, &triee->element, mode)) {
+      p->suiv = triee;
+      triee = p;
+    } else {
+      Cellule *q = triee;
+
+      while (q->suiv != NULL &&
+             !avant(&p->element, &q->suiv->element, mode)) {
+        q = q->suiv;
+      }
+
+      p->suiv = q->suiv;
+      q->suiv = p;
+    }
+  }
+
+  return triee;
+}
