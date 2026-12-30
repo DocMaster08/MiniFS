@@ -23,5 +23,6 @@ void afficherListe(Cellule *L);
 int compterElements(Cellule *L, char type);
 long long tailleTotale(Cellule *L);
 Cellule *libererListe(Cellule *L);
+Element *chercherElement(Cellule *L, char *nom);
 
 #endif

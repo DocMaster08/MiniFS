@@ -105,28 +105,22 @@ void remonterRepertoire(Contexte *ctx) {
 }
 
 void entrerRepertoire(Contexte *ctx, char *nom) {
-  Cellule *courant = ctx->liste;
+  Element *elem = chercherElement(ctx->liste, nom);
 
-  while (courant != NULL) {
-    Element *elem = &courant->element;
-
-    if (strcmp(elem->nom, nom) == 0) {
-      if (elem->type != 'D') {
-        fprintf(stderr, "Cet element n'est pas un dossier.\n");
-        return;
-      }
-
-      char chemin[MAX_PATH_LENGTH];
-      strcpy(chemin, elem->chemin);
-
-      changerRepertoire(ctx, chemin);
-      return;
-    }
-
-    courant = courant->suiv;
+  if (elem == NULL) {
+    fprintf(stderr, "Dossier introuvable : %s\n", nom);
+    return;
   }
 
-  fprintf(stderr, "Dossier introuvable : %s\n", nom);
+  if (elem->type != 'D') {
+    fprintf(stderr, "Cet element n'est pas un dossier.\n");
+    return;
+  }
+
+  char chemin[MAX_PATH_LENGTH];
+  strcpy(chemin, elem->chemin);
+
+  changerRepertoire(ctx, chemin);
 }
 
 void commandeCd(Contexte *ctx, Commande *cmd) {
@@ -148,6 +142,85 @@ void commandeCd(Contexte *ctx, Commande *cmd) {
   }
 }
 
+void commandeFind(Contexte *ctx, Commande *cmd) {
+  if (cmd->argc != 2) {
+    fprintf(stderr, "Usage: find <motif>\n");
+    return;
+  }
+
+  int nb = 0;
+
+  for (Cellule *p = ctx->liste; p != NULL; p = p->suiv) {
+    if (strstr(p->element.nom, cmd->argv[1]) != NULL) {
+      printf("%s\n", p->element.nom);
+      nb++;
+    }
+  }
+
+  printf("Resultats : %d\n", nb);
+}
+
+void commandeInfo(Contexte *ctx, Commande *cmd) {
+  if (cmd->argc != 2) {
+    fprintf(stderr, "Usage: info <nom>\n");
+    return;
+  }
+
+  Element *e = chercherElement(ctx->liste, cmd->argv[1]);
+
+  if (e == NULL) {
+    fprintf(stderr, "Element introuvable.\n");
+    return;
+  }
+
+  printf("Nom    : %s\n", e->nom);
+  printf("Chemin : %s\n", e->chemin);
+
+  if (e->type == 'F') {
+    printf("Type   : Fichier\n");
+    printf("Taille : %lld octets\n", e->taille);
+  } else {
+    printf("Type   : Dossier\n");
+    printf("Taille : -\n");
+  }
+}
+
+void commandeStats(Contexte *ctx, Commande *cmd) {
+  if (cmd->argc != 1) {
+    fprintf(stderr, "Usage: stats\n");
+    return;
+  }
+
+  Cellule *L = ctx->liste;
+
+  long long total = tailleTotale(L);
+
+  if (total < 0) {
+    fprintf(stderr, "Taille totale hors limites.\n");
+    return;
+  }
+
+  Element *max = NULL;
+
+  for (Cellule *p = L; p != NULL; p = p->suiv) {
+    Element *e = &p->element;
+
+    if (e->type == 'F' && (max == NULL || e->taille > max->taille)) {
+      max = e;
+    }
+  }
+
+  printf("Fichiers : %d\n", compterElements(L, 'F'));
+  printf("Dossiers : %d\n", compterElements(L, 'D'));
+  printf("Total    : %lld octets\n", total);
+
+  if (max != NULL) {
+    printf("Plus grand fichier : %s (%lld octets)\n", max->nom, max->taille);
+  } else {
+    printf("Aucun fichier.\n");
+  }
+}
+
 void afficherAide() {
   printf("\nCommandes disponibles :\n\n");
   printf("  %-12s %s\n", "help", "Afficher l'aide");
@@ -156,6 +229,9 @@ void afficherAide() {
   printf("  %-12s %s\n", "pwd", "Afficher le chemin courant.");
   printf("  %-12s %s\n", "cd", "Changer de repertoire.");
   printf("  %-12s %s\n", "refresh", "Recharger le repertoire courant.");
+  printf("  %-12s %s\n", "find", "Rechercher un element.");
+  printf("  %-12s %s\n", "info", "Afficher les informations d'un element.");
+  printf("  %-12s %s\n", "stats", "Afficher les statistiques du repertoire.");
   printf("\n");
 }
 
@@ -210,6 +286,18 @@ int executerCommande(Contexte *ctx, Commande *cmd) {
     }
 
     changerRepertoire(ctx, ctx->chemin);
+  }
+
+  else if (strcmp(nom, "find") == 0) {
+    commandeFind(ctx, cmd);
+  }
+
+  else if (strcmp(nom, "info") == 0) {
+    commandeInfo(ctx, cmd);
+  }
+
+  else if (strcmp(nom, "stats") == 0) {
+    commandeStats(ctx, cmd);
   }
 
   else {

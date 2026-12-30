@@ -2,6 +2,7 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 Cellule *creerCellule(Element elem) {
   Cellule *L = malloc(sizeof(Cellule));
@@ -76,5 +77,16 @@ Cellule *libererListe(Cellule *L) {
     free(L);
     L = suivant;
   }
+  return NULL;
+}
+
+Element *chercherElement(Cellule *L, char *nom) {
+  while (L != NULL) {
+    if (strcmp(L->element.nom, nom) == 0)
+      return &L->element;
+
+    L = L->suiv;
+  }
+
   return NULL;
 }
