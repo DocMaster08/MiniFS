@@ -25,7 +25,7 @@ int texteValide(int longueur, size_t capacite) {
   return 1;
 }
 
-int creerElement(const char *chemin, const WIN32_FIND_DATAA *f, Element *elem) {
+int creerElement(char *chemin, WIN32_FIND_DATAA *f, Element *elem) {
   if (strcmp(f->cFileName, ".") == 0 || strcmp(f->cFileName, "..") == 0)
     return 0;
   if (f->dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
@@ -55,7 +55,7 @@ int creerElement(const char *chemin, const WIN32_FIND_DATAA *f, Element *elem) {
   return 1;
 }
 
-Cellule *chargerRepertoire(const char *chemin, int *status) {
+Cellule *chargerRepertoire(char *chemin, int *status) {
   *status = -1;
   char motif[MAX_PATH_LENGTH + 2];
   int n = snprintf(motif, sizeof motif, "%s\\*", chemin);

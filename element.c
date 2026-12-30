@@ -34,10 +34,10 @@ Cellule *insererFin(Cellule *L, Element elem) {
   return L;
 }
 
-void afficherListe(const Cellule *L) {
+void afficherListe(Cellule *L) {
   printf("%-30s %-12s %19s\n", "Nom", "Type", "Octets");
   while (L != NULL) {
-    const Element *elem = &L->element;
+    Element *elem = &L->element;
     if (elem->type == 'F')
       printf("%-30s %-12s %19lld\n", elem->nom, "Fichier", elem->taille);
     else
@@ -46,7 +46,7 @@ void afficherListe(const Cellule *L) {
   }
 }
 
-int compterElements(const Cellule *L, char type) {
+int compterElements(Cellule *L, char type) {
   int compteur = 0;
   while (L != NULL) {
     if (L->element.type == type)
@@ -56,7 +56,7 @@ int compterElements(const Cellule *L, char type) {
   return compteur;
 }
 
-long long tailleTotale(const Cellule *L) {
+long long tailleTotale(Cellule *L) {
   long long total = 0;
   while (L != NULL) {
     if (L->element.type == 'F') {

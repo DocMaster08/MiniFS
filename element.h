@@ -19,9 +19,9 @@ typedef struct Cel {
 Cellule *creerCellule(Element elem);
 Cellule *insererDebut(Cellule *L, Element elem);
 Cellule *insererFin(Cellule *L, Element elem);
-void afficherListe(const Cellule *L);
-int compterElements(const Cellule *L, char type);
-long long tailleTotale(const Cellule *L);
+void afficherListe(Cellule *L);
+int compterElements(Cellule *L, char type);
+long long tailleTotale(Cellule *L);
 Cellule *libererListe(Cellule *L);
 
 #endif
