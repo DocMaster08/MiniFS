@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
+#include <ctype.h>
 
 void afficherErreur(DWORD erreur) {
   switch (erreur) {
@@ -189,6 +190,23 @@ int supprimerDossier(char *chemin) {
 
   if (!RemoveDirectoryA(chemin)) {
     afficherErreur(GetLastError());
+    return 0;
+  }
+
+  return 1;
+}
+
+int fichierOrdinaire(char *chemin) {
+  DWORD attributs = GetFileAttributesA(chemin);
+
+  if (attributs == INVALID_FILE_ATTRIBUTES) {
+    afficherErreur(GetLastError());
+    return 0;
+  }
+
+  if (attributs & (FILE_ATTRIBUTE_DIRECTORY |
+                   FILE_ATTRIBUTE_REPARSE_POINT)) {
+    fprintf(stderr, "Fichier ordinaire requis.\n");
     return 0;
   }
 

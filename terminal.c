@@ -1,4 +1,5 @@
 #include "terminal.h"
+#include "fichier.h"
 #include "repertoire.h"
 #include <stdio.h>
 #include <string.h>
@@ -35,6 +36,23 @@ int lireCommande(char *buffer, int capacite) {
 int parserCommande(char *buffer, Commande *cmd) {
   cmd->argc = 0;
 
+  char *texte = strchr(buffer, '"');
+
+  if (texte != NULL) {
+    char *fin = strchr(texte + 1, '"');
+
+    if (texte == buffer || (texte[-1] != ' ' && texte[-1] != '\t') ||
+        fin == NULL || strspn(fin + 1, " \t") != strlen(fin + 1)) {
+
+      fprintf(stderr, "Guillemets invalides.\n");
+      return -1;
+    }
+
+    *texte = '\0';
+    texte++;
+    *fin = '\0';
+  }
+
   char *token = strtok(buffer, " \t");
 
   while (token != NULL) {
@@ -43,13 +61,26 @@ int parserCommande(char *buffer, Commande *cmd) {
       return -1;
     }
 
-    cmd->argv[cmd->argc] = token;
-    cmd->argc++;
-
+    cmd->argv[cmd->argc++] = token;
     token = strtok(NULL, " \t");
   }
 
-  return cmd->argc > 0;
+  if (cmd->argc == 0 && texte == NULL)
+    return 0;
+
+  int ecriture = cmd->argc > 0 && (!strcmp(cmd->argv[0], "write") ||
+                                   !strcmp(cmd->argv[0], "append"));
+
+  if (ecriture || texte != NULL) {
+    if (!ecriture || cmd->argc != 2 || texte == NULL) {
+      fprintf(stderr, "Usage: write ou append <nom> \"texte\"\n");
+      return -1;
+    }
+
+    cmd->argv[cmd->argc++] = texte;
+  }
+
+  return 1;
 }
 
 int changerRepertoire(Contexte *ctx, char *chemin) {
@@ -280,6 +311,54 @@ void commandeModification(Contexte *ctx, Commande *cmd) {
     fprintf(stderr, "Modification effectuee. Relancez refresh.\n");
 }
 
+void commandeTexte(Contexte *ctx, Commande *cmd) {
+  char *action = cmd->argv[0];
+
+  int lecture = !strcmp(action, "cat");
+  int ajouter = !strcmp(action, "append");
+
+  if (cmd->argc != (lecture ? 2 : 3)) {
+    fprintf(stderr, "Arguments invalides pour %s.\n", action);
+    return;
+  }
+
+  Element *e = chercherElement(ctx->liste, cmd->argv[1]);
+
+  if (e == NULL || e->type != 'F' || !nomValide(e->nom)) {
+    fprintf(stderr, "Fichier introuvable ou nom invalide.\n");
+    return;
+  }
+
+  if (lecture) {
+    if (fichierOrdinaire(e->chemin))
+      lireFichier(e->chemin);
+
+    return;
+  }
+
+  if (!ajouter) {
+    char reponse[16];
+
+    printf("Remplacer tout le contenu de %s ? Tapez OUI : ", e->nom);
+
+    fflush(stdout);
+
+    if (lireCommande(reponse, sizeof reponse) != 1 || strcmp(reponse, "OUI")) {
+
+      printf("Ecriture annulee.\n");
+      return;
+    }
+  }
+
+  if (!fichierOrdinaire(e->chemin))
+    return;
+
+  ecrireFichier(e->chemin, cmd->argv[2], ajouter);
+
+  if (!changerRepertoire(ctx, ctx->chemin))
+    fprintf(stderr, "Liste non actualisee. Relancez refresh.\n");
+}
+
 void afficherAide() {
   printf("\nCommandes disponibles :\n\n");
   printf("  %-12s %s\n", "help", "Afficher l'aide");
@@ -294,6 +373,9 @@ void afficherAide() {
   printf("  %-12s %s\n", "touch", "Creer un fichier vide.");
   printf("  %-12s %s\n", "mkdir", "Creer un dossier.");
   printf("  %-12s %s\n", "rmdir", "Supprimer un dossier vide.");
+  printf("  %-12s %s\n", "cat", "cat <nom>");
+  printf("  %-12s %s\n", "write", "write <nom> \"texte\"");
+  printf("  %-12s %s\n", "append", "append <nom> \"texte\"");
   printf("\n");
 }
 
@@ -360,6 +442,11 @@ int executerCommande(Contexte *ctx, Commande *cmd) {
   else if (strcmp(nom, "touch") == 0 || strcmp(nom, "mkdir") == 0 ||
            strcmp(nom, "rmdir") == 0) {
     commandeModification(ctx, cmd);
+  }
+
+  else if (strcmp(nom, "cat") == 0 || strcmp(nom, "write") == 0 ||
+           strcmp(nom, "append") == 0) {
+    commandeTexte(ctx, cmd);
   }
 
   else {
