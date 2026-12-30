@@ -152,12 +152,12 @@ void afficherAide() {
   printf("\nCommandes disponibles :\n\n");
   printf("  %-12s %s\n", "help", "Afficher l'aide");
   printf("  %-12s %s\n", "quit", "Quitter MiniFS");
-  printf("  %-12s %s\n", "ls", "Afficher les elements dans la repertoire courant.");
-  printf("  %-12s %s\n", "pwd", "Afficher repertoire courant.");
-  printf("  %-12s %s\n", "cd", "Changer repertoire courant.");
+  printf("  %-12s %s\n", "ls", "Afficher le contenu du repertoire courant.");
+  printf("  %-12s %s\n", "pwd", "Afficher le chemin courant.");
+  printf("  %-12s %s\n", "cd", "Changer de repertoire.");
+  printf("  %-12s %s\n", "refresh", "Recharger le repertoire courant.");
   printf("\n");
 }
-
 
 int executerCommande(Contexte *ctx, Commande *cmd) {
   char *nom = cmd->argv[0];
@@ -219,13 +219,13 @@ int executerCommande(Contexte *ctx, Commande *cmd) {
   return 1;
 }
 
-void lancerTerminal() {
+int lancerTerminal() {
   char buffer[MAX_COMMAND_LENGTH];
   Commande cmd;
   Contexte ctx = {0};
 
   if (!changerRepertoire(&ctx, RACINE))
-    return;
+    return 1;
 
   printf("MiniFS v0.2\n");
   printf("Tapez 'help' pour afficher les commandes.\n\n");
@@ -256,4 +256,5 @@ void lancerTerminal() {
   }
   ctx.liste = libererListe(ctx.liste);
   printf("Au revoir !\n");
+  return ferror(stdin) ? 1 : 0;
 }
