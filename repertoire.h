@@ -1,9 +1,9 @@
 #ifndef REPERTOIRE_H
 #define REPERTOIRE_H
-#include "element.h"
-#include <windows.h>
 
-Cellule* chargerRepertoire(char path[MAX_PATH_LENGTH], int *status);
-int creerElement(char path[MAX_PATH_LENGTH], WIN32_FIND_DATAA *f, Element *elem);
+#include "element.h"
+
+// status vaut 1 en cas de succès (même si la liste est vide), -1 en cas d'erreur.
+Cellule *chargerRepertoire(const char *chemin, int *status);
 
 #endif

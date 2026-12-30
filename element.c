@@ -1,4 +1,5 @@
 #include "element.h"
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -16,8 +17,7 @@ Cellule *insererDebut(Cellule *L, Element elem) {
   if (p == NULL)
     return L;
   p->suiv = L;
-  L = p;
-  return L;
+  return p;
 }
 
 Cellule *insererFin(Cellule *L, Element elem) {
@@ -34,46 +34,47 @@ Cellule *insererFin(Cellule *L, Element elem) {
   return L;
 }
 
-void afficherListe(Cellule *L) {
+void afficherListe(const Cellule *L) {
+  printf("%-30s %-12s %19s\n", "Nom", "Type", "Octets");
   while (L != NULL) {
-    printf("nom:%s chemin:%s type:%c ", L->element.nom, L->element.chemin,
-           L->element.type);
+    const Element *elem = &L->element;
+    if (elem->type == 'F')
+      printf("%-30s %-12s %19lld\n", elem->nom, "Fichier", elem->taille);
+    else
+      printf("%-30s %-12s %19s\n", elem->nom, "Dossier", "-");
+    L = L->suiv;
+  }
+}
+
+int compterElements(const Cellule *L, char type) {
+  int compteur = 0;
+  while (L != NULL) {
+    if (L->element.type == type)
+      compteur++;
+    L = L->suiv;
+  }
+  return compteur;
+}
+
+long long tailleTotale(const Cellule *L) {
+  long long total = 0;
+  while (L != NULL) {
     if (L->element.type == 'F') {
-      printf("size:%lld B\n", L->element.taille);
-    } else {
-      printf("size: --\n");
+      long long taille = L->element.taille;
+      if (taille < 0 || taille > LLONG_MAX - total)
+        return -1;
+      total += taille;
     }
     L = L->suiv;
   }
+  return total;
 }
 
-int compterElements(Cellule *L, char type) {
-  int ce = 0;
+Cellule *libererListe(Cellule *L) {
   while (L != NULL) {
-    if (L->element.type == type)
-      ce++;
-    L = L->suiv;
-  }
-  return ce;
-}
-
-long long tailleTotale(Cellule *L) {
-  long long tt = 0;
-  while (L != NULL) {
-    if (L->element.type == 'F') tt += L->element.taille;
-    L = L->suiv;
-  }
-  return tt;
-}
-
-Cellule* libererListe(Cellule *L){
-  Cellule *p=L;
-  if (L == NULL) return NULL;
-  while (p->suiv != NULL){
-    p=p->suiv;
+    Cellule *suivant = L->suiv;
     free(L);
-    L=p;
+    L = suivant;
   }
-  free(p);
   return NULL;
 }
