@@ -222,13 +222,11 @@ void commandeStats(Contexte *ctx, Commande *cmd) {
 }
 
 void commandeLs(Contexte *ctx, Commande *cmd) {
-  if (cmd->argc == 2 &&
-      strcmp(cmd->argv[1], "nom") == 0) {
+  if (cmd->argc == 2 && strcmp(cmd->argv[1], "nom") == 0) {
 
     ctx->liste = trierListe(ctx->liste, 'N');
 
-  } else if (cmd->argc == 2 &&
-             strcmp(cmd->argv[1], "taille") == 0) {
+  } else if (cmd->argc == 2 && strcmp(cmd->argv[1], "taille") == 0) {
 
     ctx->liste = trierListe(ctx->liste, 'T');
 
@@ -238,6 +236,48 @@ void commandeLs(Contexte *ctx, Commande *cmd) {
   }
 
   afficherListe(ctx->liste);
+}
+
+void commandeModification(Contexte *ctx, Commande *cmd) {
+  char *action = cmd->argv[0];
+
+  if (cmd->argc != 2) {
+    fprintf(stderr, "Usage: %s <nom>\n", action);
+    return;
+  }
+
+  char *nom = cmd->argv[1];
+
+  if (!nomValide(nom)) {
+    fprintf(stderr, "Nom invalide ou reserve.\n");
+    return;
+  }
+
+  char chemin[MAX_PATH_LENGTH];
+
+  int n = snprintf(chemin, sizeof chemin, "%s\\%s", ctx->chemin, nom);
+
+  if (n < 0 || (size_t)n >= sizeof chemin) {
+    fprintf(stderr, "Chemin trop long.\n");
+    return;
+  }
+
+  int succes;
+
+  if (strcmp(action, "touch") == 0)
+    succes = creerFichier(chemin);
+
+  else if (strcmp(action, "mkdir") == 0)
+    succes = creerDossier(chemin);
+
+  else if (strcmp(action, "rmdir") == 0)
+    succes = supprimerDossier(chemin);
+
+  else
+    return;
+
+  if (succes && !changerRepertoire(ctx, ctx->chemin))
+    fprintf(stderr, "Modification effectuee. Relancez refresh.\n");
 }
 
 void afficherAide() {
@@ -251,6 +291,9 @@ void afficherAide() {
   printf("  %-12s %s\n", "find", "Rechercher un element.");
   printf("  %-12s %s\n", "info", "Afficher les informations d'un element.");
   printf("  %-12s %s\n", "stats", "Afficher les statistiques du repertoire.");
+  printf("  %-12s %s\n", "touch", "Creer un fichier vide.");
+  printf("  %-12s %s\n", "mkdir", "Creer un dossier.");
+  printf("  %-12s %s\n", "rmdir", "Supprimer un dossier vide.");
   printf("\n");
 }
 
@@ -314,6 +357,11 @@ int executerCommande(Contexte *ctx, Commande *cmd) {
     commandeStats(ctx, cmd);
   }
 
+  else if (strcmp(nom, "touch") == 0 || strcmp(nom, "mkdir") == 0 ||
+           strcmp(nom, "rmdir") == 0) {
+    commandeModification(ctx, cmd);
+  }
+
   else {
     fprintf(stderr, "Commande inconnue : %s\n", nom);
   }
@@ -329,7 +377,7 @@ int lancerTerminal() {
   if (!changerRepertoire(&ctx, RACINE))
     return 1;
 
-  printf("MiniFS v0.2\n");
+  printf("MiniFS\n");
   printf("Tapez 'help' pour afficher les commandes.\n\n");
 
   while (1) {

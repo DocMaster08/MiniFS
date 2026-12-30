@@ -12,6 +12,14 @@ void afficherErreur(DWORD erreur) {
   case ERROR_ACCESS_DENIED:
     fprintf(stderr, "Acces refuse.\n");
     break;
+  case ERROR_FILE_EXISTS:
+  case ERROR_ALREADY_EXISTS:
+    fprintf(stderr, "Ce nom existe deja.\n");
+    break;
+
+  case ERROR_DIR_NOT_EMPTY:
+    fprintf(stderr, "Dossier non vide.\n");
+    break;
   default:
     fprintf(stderr, "Erreur Windows %lu.\n", erreur);
   }
@@ -43,8 +51,8 @@ int creerElement(char *chemin, WIN32_FIND_DATAA *f, Element *elem) {
     elem->type = 'D';
     elem->taille = 0;
   } else {
-    unsigned long long taille = ((unsigned long long)f->nFileSizeHigh << 32)
-                                | f->nFileSizeLow;
+    unsigned long long taille =
+        ((unsigned long long)f->nFileSizeHigh << 32) | f->nFileSizeLow;
     if (taille > LLONG_MAX) {
       fprintf(stderr, "Taille hors limites : %s\n", elem->nom);
       return -1;
@@ -105,4 +113,84 @@ Cellule *chargerRepertoire(char *chemin, int *status) {
   if (*status == -1)
     return libererListe(liste);
   return liste;
+}
+
+int nomValide(char *nom) {
+  size_t n = strlen(nom);
+
+  if (n == 0 || n >= MAX_FILENAME_LENGTH || nom[n - 1] == '.')
+    return 0;
+
+  char autorises[] = "abcdefghijklmnopqrstuvwxyz"
+                     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                     "0123456789._-";
+
+  if (strspn(nom, autorises) != n)
+    return 0;
+
+  char base[5] = {0};
+  size_t longueur = strcspn(nom, ".");
+
+  if (longueur > 4)
+    return 1;
+
+  for (size_t i = 0; i < longueur; i++)
+    base[i] = (char)toupper((unsigned char)nom[i]);
+
+  if (!strcmp(base, "CON") || !strcmp(base, "PRN") || !strcmp(base, "AUX") ||
+      !strcmp(base, "NUL"))
+    return 0;
+
+  if ((!strncmp(base, "COM", 3) || !strncmp(base, "LPT", 3)) &&
+      base[3] >= '1' && base[3] <= '9')
+    return 0;
+
+  return 1;
+}
+
+int creerFichier(char *chemin) {
+  FILE *f = fopen(chemin, "wx");
+
+  if (f == NULL) {
+    perror("Creation impossible");
+    return 0;
+  }
+
+  if (fclose(f) == EOF) {
+    perror("Erreur de fermeture");
+    return 0;
+  }
+
+  return 1;
+}
+
+int creerDossier(char *chemin) {
+  if (!CreateDirectoryA(chemin, NULL)) {
+    afficherErreur(GetLastError());
+    return 0;
+  }
+
+  return 1;
+}
+
+int supprimerDossier(char *chemin) {
+  DWORD attributs = GetFileAttributesA(chemin);
+
+  if (attributs == INVALID_FILE_ATTRIBUTES) {
+    afficherErreur(GetLastError());
+    return 0;
+  }
+
+  if (!(attributs & FILE_ATTRIBUTE_DIRECTORY) ||
+      (attributs & FILE_ATTRIBUTE_REPARSE_POINT)) {
+    fprintf(stderr, "Dossier ordinaire requis.\n");
+    return 0;
+  }
+
+  if (!RemoveDirectoryA(chemin)) {
+    afficherErreur(GetLastError());
+    return 0;
+  }
+
+  return 1;
 }

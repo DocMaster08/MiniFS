@@ -4,5 +4,9 @@
 #include "element.h"
 
 Cellule *chargerRepertoire(char *chemin, int *status);
+int nomValide(char *nom);
+int creerFichier(char *chemin);
+int creerDossier(char *chemin);
+int supprimerDossier(char *chemin);
 
 #endif
