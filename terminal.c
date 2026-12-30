@@ -1,6 +1,9 @@
 #include "terminal.h"
+#include "repertoire.h"
 #include <stdio.h>
 #include <string.h>
+
+#define RACINE "workspace"
 
 int lireCommande(char *buffer, int capacite) {
   if (fgets(buffer, capacite, stdin) == NULL) {
@@ -49,14 +52,114 @@ int parserCommande(char *buffer, Commande *cmd) {
   return cmd->argc > 0;
 }
 
+int changerRepertoire(Contexte *ctx, char *chemin) {
+  if (strlen(chemin) >= sizeof ctx->chemin) {
+    fprintf(stderr, "Chemin trop long.\n");
+    return 0;
+  }
+
+  int status;
+  Cellule *nouvelleListe = chargerRepertoire(chemin, &status);
+
+  if (status != 1)
+    return 0;
+
+  ctx->liste = libererListe(ctx->liste);
+  ctx->liste = nouvelleListe;
+
+  if (chemin != ctx->chemin)
+    strcpy(ctx->chemin, chemin);
+
+  return 1;
+}
+
+void afficherChemin(Contexte *ctx) {
+  char *p = ctx->chemin + strlen(RACINE);
+
+  if (*p == '\0') {
+    printf("/");
+    return;
+  }
+
+  while (*p != '\0') {
+    putchar(*p == '\\' ? '/' : *p);
+    p++;
+  }
+}
+
+void remonterRepertoire(Contexte *ctx) {
+  char parent[MAX_PATH_LENGTH];
+
+  strcpy(parent, ctx->chemin);
+
+  char *position = strrchr(parent, '\\');
+
+  if (position == NULL) {
+    fprintf(stderr, "Vous etes deja a la racine.\n");
+    return;
+  }
+
+  *position = '\0';
+
+  changerRepertoire(ctx, parent);
+}
+
+void entrerRepertoire(Contexte *ctx, char *nom) {
+  Cellule *courant = ctx->liste;
+
+  while (courant != NULL) {
+    Element *elem = &courant->element;
+
+    if (strcmp(elem->nom, nom) == 0) {
+      if (elem->type != 'D') {
+        fprintf(stderr, "Cet element n'est pas un dossier.\n");
+        return;
+      }
+
+      char chemin[MAX_PATH_LENGTH];
+      strcpy(chemin, elem->chemin);
+
+      changerRepertoire(ctx, chemin);
+      return;
+    }
+
+    courant = courant->suiv;
+  }
+
+  fprintf(stderr, "Dossier introuvable : %s\n", nom);
+}
+
+void commandeCd(Contexte *ctx, Commande *cmd) {
+  if (cmd->argc != 2) {
+    fprintf(stderr, "Usage: cd <dossier>\n");
+    return;
+  }
+
+  char *destination = cmd->argv[1];
+
+  if (strcmp(destination, "..") == 0) {
+    remonterRepertoire(ctx);
+  } else if (strcmp(destination, "/") == 0) {
+    changerRepertoire(ctx, RACINE);
+  } else if (strcmp(destination, ".") == 0) {
+    return;
+  } else {
+    entrerRepertoire(ctx, destination);
+  }
+}
+
 void afficherAide() {
   printf("\nCommandes disponibles :\n\n");
   printf("  %-12s %s\n", "help", "Afficher l'aide");
   printf("  %-12s %s\n", "quit", "Quitter MiniFS");
+  printf("  %-12s %s\n", "ls", "Afficher les elements dans la repertoire courant.");
+  printf("  %-12s %s\n", "pwd", "Afficher repertoire courant.");
+  printf("  %-12s %s\n", "cd", "Changer repertoire courant.");
   printf("\n");
 }
 
-int executerCommande(Commande *cmd) {
+
+int executerCommande(Contexte *ctx, Commande *cmd) {
   char *nom = cmd->argv[0];
 
   if (strcmp(nom, "help") == 0) {
@@ -77,6 +180,38 @@ int executerCommande(Commande *cmd) {
     return 0;
   }
 
+  else if (strcmp(nom, "ls") == 0) {
+    if (cmd->argc != 1) {
+      fprintf(stderr, "Usage: ls\n");
+      return 1;
+    }
+
+    afficherListe(ctx->liste);
+  }
+
+  else if (strcmp(nom, "pwd") == 0) {
+    if (cmd->argc != 1) {
+      fprintf(stderr, "Usage: pwd\n");
+      return 1;
+    }
+
+    afficherChemin(ctx);
+    printf("\n");
+  }
+
+  else if (strcmp(nom, "cd") == 0) {
+    commandeCd(ctx, cmd);
+  }
+
+  else if (strcmp(nom, "refresh") == 0) {
+    if (cmd->argc != 1) {
+      fprintf(stderr, "Usage: refresh\n");
+      return 1;
+    }
+
+    changerRepertoire(ctx, ctx->chemin);
+  }
+
   else {
     fprintf(stderr, "Commande inconnue : %s\n", nom);
   }
@@ -87,12 +222,18 @@ int executerCommande(Commande *cmd) {
 void lancerTerminal() {
   char buffer[MAX_COMMAND_LENGTH];
   Commande cmd;
+  Contexte ctx = {0};
+
+  if (!changerRepertoire(&ctx, RACINE))
+    return;
 
   printf("MiniFS v0.2\n");
   printf("Tapez 'help' pour afficher les commandes.\n\n");
 
   while (1) {
-    printf("MiniFS:/> ");
+    printf("MiniFS:");
+    afficherChemin(&ctx);
+    printf("> ");
     fflush(stdout);
 
     int resultat = lireCommande(buffer, sizeof buffer);
@@ -110,9 +251,9 @@ void lancerTerminal() {
     if (parserCommande(buffer, &cmd) != 1)
       continue;
 
-    if (!executerCommande(&cmd))
+    if (!executerCommande(&ctx, &cmd))
       break;
   }
-
+  ctx.liste = libererListe(ctx.liste);
   printf("Au revoir !\n");
 }
